@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plant GMP Audit System</title>
+    <!-- Chart.js & Datalabels Plugin -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f6f9; margin: 0; padding: 15px; color: #2D3748; }
+        .container { max-width: 1050px; margin: auto; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        
+        .header-title-container { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 5px; flex-wrap: wrap; }
+        h1 { color: #1A365D; margin: 0; font-size: 24px; text-align: center; }
+        .pencil-btn { background: none; border: none; cursor: pointer; font-size: 16px; opacity: 0.6; transition: 0.2s; }
+        .pencil-btn:hover { opacity: 1; transform: scale(1.1); }
+        
+        p.subtitle { text-align: center; color: #718096; margin-bottom: 20px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+
+        /* Sync Status Banner */
+        .sync-status-bar { background: #EBF8FF; border: 1px solid #BEE3F8; padding: 10px 15px; border-radius: 8px; margin-bottom: 20px; font-size: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+        .sync-badge { background: #38A169; color: white; padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 11px; }
+
+        /* Meta Info Box */
+        .meta-box { background: #EDF2F7; padding: 15px; border-radius: 8px; margin-bottom: 20px; display: flex; gap: 15px; flex-wrap: wrap; border: 1px solid #CBD5E0; }
+        .meta-field { flex: 1; min-width: 250px; }
+        .meta-field label { display: block; font-weight: bold; font-size: 11px; margin-bottom: 6px; color: #4A5568; text-transform: uppercase; }
+        .meta-field input { width: 100%; padding: 10px; border: 1px solid #A0AEC0; border-radius: 6px; font-size: 14px; background: white; }
+
+        /* Score Summary Bar */
+        .score-summary { background: #EBF8FF; border: 1px solid #BEE3F8; padding: 15px; border-radius: 8px; margin-bottom: 20px; display: flex; justify-content: space-around; text-align: center; flex-wrap: wrap; gap: 10px; }
+        .score-card { flex: 1; min-width: 140px; border-right: 1px solid #CBD5E0; padding: 5px; }
+        .score-card:last-child { border-right: none; }
+        .score-card .number { font-size: 22px; font-weight: bold; }
+        .score-card .label { font-size: 10px; color: #4A5568; font-weight: 700; text-transform: uppercase; margin-top: 4px; }
+        .avg-score { color: #2B6CB0; }
+        .percent-score { color: #2F855A; }
+
+        /* Navigation Tabs */
+        .section-tabs { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab-btn { flex: 1; padding: 10px 8px; background: #E2E8F0; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; color: #4A5568; min-width: 100px; transition: 0.2s; font-size: 11px; text-align: center; }
+        .tab-btn.active { background: #2B6CB0; color: white; }
+        
+        /* Sections */
+        .audit-section { display: none; }
+        .audit-section.active { display: block; }
+        
+        /* Cards & Questions */
+        .fundamental-card { background: #F8FAFC; border: 1px solid #E2E8F0; border-left: 6px solid #2B6CB0; padding: 18px; margin-bottom: 20px; border-radius: 8px; }
+        .fundamental-title-container { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #E2E8F0; padding-bottom: 8px; margin-bottom: 15px; flex-wrap: wrap; gap: 8px; }
+        .fundamental-title { font-size: 16px; font-weight: bold; color: #1A365D; margin: 0; }
+        
+        .question-item { margin-bottom: 15px; font-size: 13px; background: white; padding: 14px; border-radius: 6px; border: 1px solid #E2E8F0; }
+        .question-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+        .question-item strong { color: #2D3748; display: block; flex: 1; min-width: 200px; }
+        .dept-tag { background: #E2E8F0; color: #2D3748; font-size: 10px; font-weight: bold; padding: 3px 6px; border-radius: 4px; border: 1px solid #CBD5E0; text-transform: uppercase; white-space: nowrap; }
+
+        /* Rating Scale 1 to 5 */
+        .scale-options { display: flex; gap: 10px; align-items: center; margin-top: 10px; flex-wrap: wrap; background: #F7FAFC; padding: 8px 12px; border-radius: 6px; border: 1px solid #E2E8F0; }
+        .scale-options label { cursor: pointer; font-weight: 600; font-size: 12px; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+        .scale-na-container { margin-left: auto; display: inline-flex; align-items: center; }
+        @media(max-width: 600px) {
+            .scale-na-container { margin-left: 0; width: 100%; border-top: 1px dashed #CBD5E0; padding-top: 4px; margin-top: 2px; }
+        }
+        
+        .rating-badge { font-size: 10px; font-weight: bold; padding: 3px 6px; border-radius: 4px; margin-left: 5px; display: inline-block; white-space: nowrap; }
+        .badge-good { background: #C6F6D5; color: #22543D; }
+        .badge-mod { background: #FEFCBF; color: #744210; }
+        .badge-bad { background: #FED7D7; color: #742A2A; }
+
+        /* Remarks & Dual Image Buttons */
+        .q-remarks-container { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+        .q-remarks-container input[type="text"] { width: 100%; padding: 8px; border: 1px solid #CBD5E0; border-radius: 4px; font-size: 12px; background: #FFF; }
+        
+        .q-image-buttons { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+        
+        .upload-trigger-btn {
+            font-size: 11px; font-weight: bold; cursor: pointer; padding: 6px 10px; border-radius: 6px; border: 1px solid #CBD5E0; display: inline-flex; align-items: center; gap: 5px; transition: 0.2s;
+        }
+        .cam-btn { background: #EBF8FF; color: #2B6CB0; border-color: #BEE3F8; }
+        .cam-btn:hover { background: #D1E9FC; }
+        .gallery-btn { background: #F7FAFC; color: #4A5568; border-color: #CBD5E0; }
+        .gallery-btn:hover { background: #EDF2F7; }
+
+        /* Preview Container & Cards */
+        .img-preview-container { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; width: 100%; }
+        .img-thumb-card { position: relative; width: 75px; height: 75px; border-radius: 6px; border: 2px solid #3182CE; overflow: hidden; background: #EDF2F7; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .img-thumb-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .img-thumb-card .remove-img-btn { position: absolute; top: 2px; right: 2px; background: rgba(229, 62, 62, 0.95); color: white; border: none; border-radius: 50%; width: 18px; height: 18px; font-size: 10px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 10; }
+
+        /* Remarks */
+        .remarks-label { font-size: 11px; font-weight: bold; margin-top: 12px; display: block; color: #4A5568; text-transform: uppercase; }
+        textarea { width: 100%; height: 60px; margin-top: 5px; padding: 8px; border: 1px solid #CBD5E0; border-radius: 6px; font-family: inherit; font-size: 12px; }
+        
+        #finalRemarks { height: 120px; font-size: 13px; line-height: 1.4; padding: 10px; }
+
+        /* Summary Dashboard & Tables */
+        .summary-card { background: white; border: 1px solid #CBD5E0; padding: 15px; border-radius: 8px; margin-bottom: 15px; overflow-x: auto; }
+        .summary-card h3 { color: #2C5282; margin-top: 0; border-bottom: 1px solid #E2E8F0; padding-bottom: 6px; font-size: 15px; }
+        
+        .floor-breakdown-table, .history-table, .q-breakdown-table { width: 100%; border-collapse: collapse; margin-top: 10px; background: white; min-width: 450px; }
+        .floor-breakdown-table th, .floor-breakdown-table td, .history-table th, .history-table td, .q-breakdown-table th, .q-breakdown-table td { border: 1px solid #CBD5E0; padding: 8px 10px; text-align: left; font-size: 12px; }
+        .floor-breakdown-table th, .history-table th, .q-breakdown-table th { background: #EDF2F7; color: #2D3748; }
+
+        /* Group Header Row for Floor-Wise Summary */
+        .q-breakdown-table tr.floor-group-row td {
+            background-color: #2B6CB0 !important;
+            color: white !important;
+            font-size: 13px !important;
+            font-weight: bold !important;
+            padding: 7px 10px !important;
+            letter-spacing: 0.5px;
+        }
+
+        .report-img-thumb-row { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px; }
+        .report-img-thumb { width: 55px; height: 55px; object-fit: cover; border-radius: 4px; border: 1px solid #CBD5E0; }
+
+        .chart-container { position: relative; width: 260px; height: 260px; margin: 15px auto; }
+
+        /* Buttons & Control Center */
+        .export-btn { display: block; width: 100%; background: #38A169; color: white; border: none; padding: 14px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 15px; margin-top: 25px; text-align: center; }
+        .export-btn:hover { background: #2F855A; }
+
+        .manage-box { background: #FEFCBF; border: 1px solid #ECC94B; padding: 15px; border-radius: 8px; margin-top: 25px; }
+        .manage-box h3 { color: #744210; margin-top: 0; margin-bottom: 12px; font-size: 15px; border-bottom: 1px solid #F6E05E; padding-bottom: 5px; }
+        .manage-input { width: 100%; padding: 8px 10px; border: 1px solid #CBD5E0; border-radius: 6px; margin-bottom: 10px; font-size: 12px; }
+        .manage-select { width: 100%; padding: 8px 10px; border: 1px solid #CBD5E0; border-radius: 6px; margin-bottom: 10px; font-size: 12px; background: white; }
+        
+        .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 5px; }
+        .btn-action { padding: 8px 12px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 12px; color: white; }
+        .add-btn { background: #3182CE; }
+        .add-btn:hover { background: #2B6CB0; }
+        .edit-btn { background: #D69E2E; }
+        .edit-btn:hover { background: #B7791F; }
+        .del-btn { background: #E53E3E; }
+        .del-btn:hover { background: #C53030; }
+        .view-btn { background: #2B6CB0; padding: 5px 10px; font-size: 11px; border-radius: 4px; }
+        .view-btn:hover { background: #1A365D; }
+
+        .clear-form-btn { background: #E53E3E; color: white; border: none; padding: 9px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 12px; margin-bottom: 15px; }
+        .clear-form-btn:hover { background: #C53030; }
+
+        /* PRINT STYLES */
+        @media print {
+            .section-tabs, .export-btn, .pencil-btn, .manage-box, .sync-status-bar, .clear-form-btn, .q-image-buttons, .remove-img-btn { display: none !important; }
+            .audit-section { display: none !important; }
+            #tabSummary { display: block !important; }
+            .container { box-shadow: none; padding: 0; max-width: 100%; }
+            body { background: white; padding: 0; }
+            #finalRemarks { border: none; background: transparent; height: auto; resize: none; font-size: 12px; }
+            .summary-card { overflow-x: visible; border: none; padding: 5px 0; }
+            .q-breakdown-table { min-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<noscript>
+    <div style="background:#FED7D7; color:#742A2A; padding:15px; border-radius:8px; margin-bottom:15px; font-weight:bold; text-align:center;">
+        ⚠️ Preview Mode Detected: Your device is blocking interactive scripts. Please open this link in Safari or Chrome instead of a file previewer.
+    </div>
+</noscript>
+
+<div class="container">
+    <div class="header-title-container">
+        <h1 id="mainAppTitle">Plant GMP Audit System</h1>
+        <button class="pencil-btn" onclick="editMainTitle()" title="Edit App Title">✏️</button>
+    </div>
+    <p class="subtitle">Floor-Wise & Department-Wise Hygiene Evaluation Checklist</p>
+
+    <div class="sync-status-bar">
+        <span>🔄 <strong>Cloud Question & Sync Engine:</strong> Active</span>
+        <span class="sync-badge" id="syncStatusBadge">Synced</span>
+    </div>
+
+    <button class="clear-form-btn" onclick="clearCurrentAuditForm()">🗑️ Reset Current Form & Clear Images</button>
+
+    <!-- Header Metadata -->
+    <div class="meta-box">
+        <div class="meta-field">
+            <label>Auditor Name:</label>
+            <input type="text" id="auditorName" placeholder="Enter auditor name..." oninput="autoSaveFormState()" onblur="autoSaveFormState()">
+        </div>
+        <div class="meta-field">
+            <label style="display: flex; justify-content: space-between; align-items: center;">
+                Audit Timestamp (Editable):
+                <button type="button" onclick="setLiveTimestamp()" style="font-size: 10px; cursor: pointer; background: #3182CE; color: white; border: none; border-radius: 3px; padding: 2px 6px;">🕒 Current Time</button>
+            </label>
+            <input type="text" id="auditTimestamp" placeholder="Enter or select date & time..." oninput="autoSaveFormState()" onblur="autoSaveFormState()" style="background: white; color:#2D3748; font-weight:bold;">
+        </div>
+    </div>
+
+    <!-- Live Compliance Scorecard -->
+    <div class="score-summary">
+        <div class="score-card">
+            <div class="number" id="totalChecked">0</div>
+            <div class="label">Total Checkpoints</div>
+        </div>
+        <div class="score-card">
+            <div class="number avg-score" id="averageRating">0.0 / 5</div>
+            <div class="label">Average Rating Scale</div>
+        </div>
+        <div class="score-card">
+            <div class="number percent-score" id="compliancePercent">0%</div>
+            <div class="label">Compliance Score</div>
+        </div>
+    </div>
+
+    <!-- Navigation Tabs Rendered Dynamically -->
+    <div class="section-tabs" id="navTabsContainer"></div>
+
+    <!-- Dynamic Sections Container -->
+    <div id="dynamicSectionsContainer"></div>
+
+    <!-- CONTROL PANEL -->
+    <div class="manage-box">
+        <h3>⚙️ Manage & Edit Tabs, Checkpoints & Departments</h3>
+        
+        <div style="margin-bottom: 12px; background: #FFFBEB; padding: 10px; border-radius: 6px; border: 1px solid #F6E05E;">
+            <label style="font-size: 11px; font-weight: bold; color: #744210;">Manage Audit Tabs / Floors (Add / Remove):</label>
+            <div style="display: flex; gap: 8px; margin-top: 5px; flex-wrap:wrap;">
+                <input type="text" id="newTabKey" class="manage-input" placeholder="Key (e.g. warehouse)" style="margin-bottom:0; flex:1; min-width:120px;">
+                <input type="text" id="newTabLabel" class="manage-input" placeholder="Label (e.g. 📍 Warehouse)" style="margin-bottom:0; flex:1; min-width:140px;">
+                <button class="btn-action add-btn" onclick="addNewTab()" style="white-space:nowrap;">➕ Add Tab</button>
+                <button class="btn-action del-btn" onclick="removeSelectedTab()" style="white-space:nowrap;">🗑️ Remove Tab</button>
+            </div>
+        </div>
+
+        <div style="margin-bottom: 12px; background: #FFFBEB; padding: 10px; border-radius: 6px; border: 1px solid #F6E05E;">
+            <label style="font-size: 11px; font-weight: bold; color: #744210;">Manage Department List (Add / Remove):</label>
+            <div style="display: flex; gap: 8px; margin-top: 5px; flex-wrap:wrap;">
+                <input type="text" id="newDeptInput" class="manage-input" placeholder="Type new dept name..." style="margin-bottom:0; flex:1; min-width:150px;">
+                <button class="btn-action add-btn" onclick="addNewDepartment()" style="white-space:nowrap;">➕ Add Dept</button>
+                <button class="btn-action del-btn" onclick="removeSelectedDepartment()" style="white-space:nowrap;">🗑️ Remove Dept</button>
+            </div>
+        </div>
+
+        <label style="font-size: 11px; font-weight: bold; color: #744210;">1. Select Target Floor / Tab:</label>
+        <select id="manageFloor" class="manage-select" onchange="updateQuestionDropdown()"></select>
+
+        <label style="font-size: 11px; font-weight: bold; color: #744210;">2. Select Existing Question (To Edit or Delete):</label>
+        <select id="manageQList" class="manage-select">
+            <option value="">-- Choose question to modify --</option>
+        </select>
+
+        <label style="font-size: 11px; font-weight: bold; color: #744210;">3. Type Question Text (For New Question or Editing):</label>
+        <input type="text" id="manageInput" class="manage-input" placeholder="Type or modify checkpoint wording here...">
+
+        <label style="font-size: 11px; font-weight: bold; color: #744210;">4. Responsible Department:</label>
+        <select id="manageDept" class="manage-select"></select>
+
+        <div class="btn-row">
+            <button class="btn-action add-btn" onclick="addNewQuestion()">➕ Add New Checkpoint</button>
+            <button class="btn-action edit-btn" onclick="editSelectedQuestion()">✏️ Save Edited Wording & Dept</button>
+            <button class="btn-action del-btn" onclick="deleteSelectedQuestion()">🗑️ Delete Question</button>
+        </div>
+    </div>
+
+    <button class="export-btn" onclick="printOrSavePDF()">📄 Print or Save Summary Report as PDF</button>
+</div>
+
+<script>
+    const JSONBIN_ID = "6aef9ed5ffd5d16053afdc30";
+    const JSONBIN_SECRET = "$2a$10$XE..Vu2mbQEmoq2Dl3bHXuGPqP3owQZ0o9dBsrRtjJthpVStvNOAu";
+
+    let defaultTabs = [
+        { key: 'ground', label: '📍 Ground Floor', title: 'Ground Floor: Premises & General Logistics' },
+        { key: 'first', label: '📍 1st Floor', title: 'First Floor: Production & Lab Area' },
+        { key: 'second', label: '📍 2nd Floor', title: 'Second Floor: Cooking, Mayo & Cold Storage' },
+        { key: 'top', label: '📍 Top Floor', title: 'Top Floor: Packaging Material Store' }
+    ];
+    let auditTabs = JSON.parse(localStorage.getItem('plant_gmp_tabs')) || defaultTabs;
+
+    let defaultDepartments = ['admin', 'hr', 'supplychain', 'sachet', 'filling', 'quality', 'store', 'cooking', 'mayo', 'rnd', 'e&m'];
+    let departments = JSON.parse(localStorage.getItem('plant_gmp_departments')) || defaultDepartments;
+
+    let defaultQuestions = [
+        { id: 1, floor: 'ground', text: 'Are floors clean and free of cracks or standing water?', dept: 'admin' },
+        { id: 2, floor: 'ground', text: 'Are walls and structural surfaces clean and well-sealed?', dept: 'admin' },
+        { id: 3, floor: 'first', text: 'Are handwashing stations fully equipped and functional?', dept: 'quality' },
+        { id: 4, floor: 'second', text: 'Are cold storage temperatures monitored and within limits?', dept: 'cooking' }
+    ];
+    
+    let savedQuestions = JSON.parse(localStorage.getItem('plant_gmp_questions'));
+    let questions = (savedQuestions && savedQuestions.length > 0) ? savedQuestions : defaultQuestions;
+    
+    let questionImages = {};
+    let pieChartInstance = null;
+    let cloudHistoryRecords = [];
+    let saveTimeout = null;
+    let isViewingArchive = false;
+
+    window.addEventListener('beforeunload', autoSaveFormState);
+
+    function setLiveTimestamp() {
+        let tsInput = document.getElementById('auditTimestamp');
+        if (tsInput) {
+            tsInput.value = new Date().toLocaleString();
+            autoSaveFormState();
+        }
+    }
+
+    function renderDynamicTabsAndSections() {
+        let navContainer = document.getElementById('navTabsContainer');
+        let sectionsContainer = document.getElementById('dynamicSectionsContainer');
+        if (!navContainer || !sectionsContainer) return;
+
+        let navHtml = '';
+        let sectionsHtml = '';
+
+        auditTabs.forEach((tab, index) => {
+            let activeClass = (index === 0) ? 'active' : '';
+            navHtml += `<button class="tab-btn ${activeClass}" onclick="switchSection(event, '${tab.key}')">${tab.label}</button>`;
+            
+            sectionsHtml += `<div id="${tab.key}" class="audit-section ${activeClass}">
+                <div class="fundamental-card">
+                    <div class="fundamental-title-container">
+                        <span class="fundamental-title" id="title_${tab.key}">${tab.title}</span>
+                        <button class="pencil-btn" onclick="editSectionTitle('${tab.key}')" title="Edit Heading">✏️ Touchup Heading</button>
+                    </div>
+                    <div id="list_${tab.key}"><p style="color:#718096; font-style:italic;">No checkpoints added yet. Use the control panel below to add questions.</p></div>
+                    
+                    <span class="remarks-label">${tab.label.replace('📍 ', '')} Overall Remarks:</span>
+                    <textarea id="rem_${tab.key}" placeholder="Enter overall observations for ${tab.label}..." oninput="autoSaveFormState()" onblur="autoSaveFormState()"></textarea>
+                </div>
+            </div>`;
+        });
+
+        navHtml += `<button class="tab-btn" onclick="switchSection(event, 'tabSummary')">📊 Summary Report</button>`;
+        navHtml += `<button class="tab-btn" onclick="switchSection(event, 'tabHistory')">📂 Past History</button>`;
+
+        sectionsHtml += `<div id="tabSummary" class="audit-section">
+            <div class="fundamental-card" style="border-left-color: #38A169;">
+                <div class="fundamental-title-container">
+                    <span class="fundamental-title" style="color: #2F855A;">📊 Overall Audit Summary & Executive Report</span>
+                </div>
+                
+                <div class="summary-card">
+                    <h3>Plant Compliance Performance Scorecard</h3>
+                    <p><strong>Total Active Checkpoints Scored:</strong> <span id="sumChecked">0</span></p>
+                    <p><strong>Overall Average Rating:</strong> <span id="sumAvgRating" style="font-weight:bold; color:#2B6CB0;">0.0 / 5.0</span></p>
+                    <p><strong>Compliance Score Percentage:</strong> <span id="sumPercent" style="font-weight:bold; color:#2F855A;">0%</span></p>
+                </div>
+
+                <div class="summary-card">
+                    <h3>Compliance Score Breakdown (Pie Chart)</h3>
+                    <div class="chart-container">
+                        <canvas id="scorePieChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="summary-card">
+                    <h3>Tab/Floor-Wise Compliance Rating Breakdown</h3>
+                    <table class="floor-breakdown-table">
+                        <thead>
+                            <tr>
+                                <th>Floor / Area</th>
+                                <th>Total Checkpoints</th>
+                                <th>Average Rating (1-5)</th>
+                                <th>Compliance Score</th>
+                            </tr>
+                        </thead>
+                        <tbody id="floorBreakdownTableBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="summary-card">
+                    <h3>Detailed Question-by-Question Audit Observations (Floor-Wise)</h3>
+                    <div id="qDetailedObservations">
+                        <p style="color:#718096; font-style:italic;">No checkpoint observations available.</p>
+                    </div>
+                </div>
+
+                <div class="summary-card">
+                    <h3>Tab/Floor-Wise General Remarks Compilation</h3>
+                    <div id="summaryRemarksCompilation"></div>
+                </div>
+
+                <div class="summary-card">
+                    <h3>Auditor Final Sign-off & Recommendations</h3>
+                    <textarea id="finalRemarks" placeholder="Enter final executive summary, corrective action timelines, or sign-off notes here..." oninput="autoSaveFormState()" onblur="autoSaveFormState()"></textarea>
+                </div>
+            </div>
+        </div>`;
+
+        sectionsHtml += `<div id="tabHistory" class="audit-section">
+            <div class="fundamental-card" style="border-left-color: #D69E2E;">
+                <div class="fundamental-title-container">
+                    <span class="fundamental-title" style="color: #D69E2E;">📂 Past Audit History Archive</span>
+                    <button class="btn-action add-btn" onclick="loadSharedHistory()" style="font-size:12px; padding:6px 12px;">🔄 Sync / Refresh History</button>
+                </div>
+                <p style="font-size: 13px; color: #4A5568; margin-top:10px;">Click <strong>"👁️ View Report"</strong> on any past date to inspect its full summary report.</p>
+                
+                <div id="historyTableContainer">
+                    <p style="color: #718096; font-style: italic;">Loading history records...</p>
+                </div>
+
+                <button class="btn-action del-btn" onclick="clearHistory()" style="margin-top: 15px;">🗑️ Clear History</button>
+            </div>
+        </div>`;
+
+        navContainer.innerHTML = navHtml;
+        sectionsContainer.innerHTML = sectionsHtml;
+        renderFloorBreakdownTable();
+        renderSummaryRemarksCompilation();
+    }
+
+    function renderFloorBreakdownTable() {
+        let tbody = document.getElementById('floorBreakdownTableBody');
+        if (!tbody) return;
+        let html = '';
+        auditTabs.forEach(tab => {
+            html += `<tr>
+                <td><strong>${tab.label.replace('📍 ', '')}</strong></td>
+                <td id="f_cnt_${tab.key}">0</td>
+                <td id="f_avg_${tab.key}" style="font-weight:bold; color:#2B6CB0;">0.0 / 5</td>
+                <td id="f_pct_${tab.key}" style="font-weight:bold; color:#2F855A;">0%</td>
+            </tr>`;
+        });
+        tbody.innerHTML = html;
+    }
+
+    function renderSummaryRemarksCompilation() {
+        let container = document.getElementById('summaryRemarksCompilation');
+        if (!container) return;
+        let html = '';
+        auditTabs.forEach((tab, index) => {
+            html += `<p><strong>${tab.label.replace('📍 ', '')} Remarks:</strong><br><span id="out_${tab.key}" style="color:#4A5568; font-style:italic;">None entered.</span></p>`;
+            if (index < auditTabs.length - 1) {
+                html += `<hr style="border:0; border-top:1px solid #E2E8F0; margin:10px 0;">`;
+            }
+        });
+        container.innerHTML = html;
+    }
+
+    function renderDepartmentDropdowns() {
+        let selectEl = document.getElementById('manageDept');
+        if (!selectEl) return;
+        let html = '';
+        departments.forEach(d => { html += `<option value="${d}">${d}</option>`; });
+        selectEl.innerHTML = html;
+
+        let floorSelect = document.getElementById('manageFloor');
+        if (!floorSelect) return;
+        let floorHtml = '';
+        auditTabs.forEach(t => { floorHtml += `<option value="${t.key}">${t.label}</option>`; });
+        floorSelect.innerHTML = floorHtml;
+    }
+
+    function updateRatingBadge(qId, val) {
+        let badgeEl = document.getElementById('badge_' + qId);
+        if (badgeEl) {
+            if (val === '5' || val === '4') {
+                badgeEl.className = 'rating-badge badge-good';
+                badgeEl.innerText = '🟢 Good';
+            } else if (val === '3') {
+                badgeEl.className = 'rating-badge badge-mod';
+                badgeEl.innerText = '🟡 Moderate';
+            } else if (val === '1' || val === '2') {
+                badgeEl.className = 'rating-badge badge-bad';
+                badgeEl.innerText = '🔴 Action Needed';
+            } else {
+                badgeEl.className = 'rating-badge';
+                badgeEl.innerText = '';
+            }
+        }
+        calculateScores();
+        autoSaveFormState();
+    }
+
+    function renderQuestions() {
+        renderDepartmentDropdowns();
+        auditTabs.forEach(tab => {
+            let container = document.getElementById('list_' + tab.key);
+            if (!container) return;
+            let floorQs = questions.filter(q => q.floor === tab.key);
+            
+            if (floorQs.length === 0) {
+                container.innerHTML = `<p style="color:#718096; font-style:italic;">No checkpoints added yet for this tab.</p>`;
+                return;
+            }
+
+            let html = '';
+            floorQs.forEach((q, idx) => {
+                let deptName = q.dept || 'admin';
+                html += `<div class="question-item">
+                    <div class="question-header">
+                        <strong>${idx + 1}. ${q.text}</strong>
+                        <span class="dept-tag">🏛️ ${deptName}</span>
+                    </div>
+                    <div class="scale-options">
+                        <span style="font-size:11px; font-weight:bold; color:#718096;">Rating (1-5):</span>
+                        <label><input type="radio" name="q_${q.id}" value="1" onclick="updateRatingBadge(${q.id}, '1')"> 1</label>
+                        <label><input type="radio" name="q_${q.id}" value="2" onclick="updateRatingBadge(${q.id}, '2')"> 2</label>
+                        <label><input type="radio" name="q_${q.id}" value="3" onclick="updateRatingBadge(${q.id}, '3')"> 3</label>
+                        <label><input type="radio" name="q_${q.id}" value="4" onclick="updateRatingBadge(${q.id}, '4')"> 4</label>
+                        <label><input type="radio" name="q_${q.id}" value="5" onclick="updateRatingBadge(${q.id}, '5')"> 5</label>
+                        <div class="scale-na-container">
+                            <label style="color:#A0AEC0;"><input type="radio" name="q_${q.id}" value="0" onclick="updateRatingBadge(${q.id}, '0')"> N/A</label>
+                        </div>
+                        <span id="badge_${q.id}" class="rating-badge"></span>
+                    </div>
+                    <div class="q-remarks-container">
+                        <input type="text" id="qr_${q.id}" placeholder="Add remark/observation for this question..." oninput="autoSaveFormState()" onblur="autoSaveFormState()">
+                        
+                        <div class="q-image-buttons">
+                            <label class="upload-trigger-btn cam-btn">
+                                📷 Capture Camera
+                                <input type="file" accept="image/*" capture="environment" onchange="handleImageUpload(event, ${q.id})" style="display:none;">
+                            </label>
+                            
+                            <label class="upload-trigger-btn gallery-btn">
+                                🖼️ Upload Gallery
+                                <input type="file" accept="image/*" multiple onchange="handleImageUpload(event, ${q.id})" style="display:none;">
+                            </label>
+                        </div>
+
+                        <div id="img_container_${q.id}" class="img-preview-container"></div>
+                    </div>
+                </div>`;
+            });
+            container.innerHTML = html;
+        });
+
+        fetchCloudSessionState();
+        updateQuestionDropdown();
+        calculateScores();
+    }
+
+    function handleImageUpload(event, qId) {
+        let files = event.target.files;
+        if (!files || files.length === 0) return;
+
+        if (!questionImages[qId]) {
+            questionImages[qId] = [];
+        }
+
+        let fileList = Array.from(files);
+        let processCount = 0;
+
+        fileList.forEach(file => {
+            let reader = new FileReader();
+            reader.onload = function(e) {
+                let img = new Image();
+                img.onload = function() {
+                    let canvas = document.createElement('canvas');
+                    let maxDim = 200;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > height) {
+                        if (width > maxDim) { height *= maxDim / width; width = maxDim; }
+                    } else {
+                        if (height > maxDim) { width *= maxDim / height; height = maxDim; }
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    let ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    let compressedBase64 = canvas.toDataURL('image/jpeg', 0.2);
+                    questionImages[qId].push(compressedBase64);
+                    
+                    processCount++;
+                    if (processCount === fileList.length) {
+                        renderImagePreviews(qId);
+                        autoSaveFormState();
+                    }
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        event.target.value = '';
+    }
+
+    function renderImagePreviews(qId) {
+        let container = document.getElementById('img_container_' + qId);
+        if (!container) return;
+
+        let imgs = questionImages[qId];
+        if (!imgs || imgs.length === 0) {
+            container.innerHTML = '';
+            return;
+        }
+
+        let html = `<div style="width:100%; font-size:10px; font-weight:bold; color:#2F855A; margin-top:2px;">🖼️ Images attached (${imgs.length}):</div>`;
+        imgs.forEach((base64, index) => {
+            html += `<div class="img-thumb-card">
+                <img src="${base64}" alt="Evidence">
+                <button type="button" class="remove-img-btn" onclick="removeSingleImage(${qId}, ${index})">✕</button>
+            </div>`;
+        });
+        container.innerHTML = html;
+    }
+
+    function removeSingleImage(qId, index) {
+        if (questionImages[qId]) {
+            questionImages[qId].splice(index, 1);
+            if (questionImages[qId].length === 0) {
+                delete questionImages[qId];
+            }
+        }
+        renderImagePreviews(qId);
+        autoSaveFormState();
+    }
+
+    function clearCurrentAuditForm() {
+        if (!confirm("Are you sure you want to reset the current form and clear all ratings, remarks, and images?")) return;
+        
+        isViewingArchive = false;
+        let inputs = document.querySelectorAll('input[type="text"], textarea');
+        inputs.forEach(input => {
+            if (input.id !== 'auditTimestamp') input.value = '';
+        });
+        
+        let radios = document.querySelectorAll('input[type="radio"]');
+        radios.forEach(radio => radio.checked = false);
+        
+        questionImages = {};
+        localStorage.removeItem('plant_gmp_form_state');
+        
+        let tsInput = document.getElementById('auditTimestamp');
+        if (tsInput) {
+            tsInput.value = new Date().toLocaleString();
+        }
+        
+        document.querySelectorAll('.rating-badge').forEach(b => {
+            b.className = 'rating-badge';
+            b.innerText = '';
+        });
+
+        questions.forEach(q => {
+            let imgContainer = document.getElementById('img_container_' + q.id);
+            if (imgContainer) imgContainer.innerHTML = '';
+        });
+        
+        fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_ID}/latest`, {
+            headers: { 'X-Master-Key': JSONBIN_SECRET }
+        })
+        .then(res => res.json())
+        .then(data => {
+            let binRecord = data.record || {};
+            binRecord.liveSession = { auditorName: '', timestamp: tsInput ? tsInput.value : '', finalRemarks: '', ratings: {}, remarks: {}, tabRemarks: {}, images: {} };
+            return fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_ID}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'X-Master-Key': JSONBIN_SECRET },
+                body: JSON.stringify(binRecord)
+            });
+        })
+        .then(() => {
+            calculateScores();
+        });
+
+        alert("Form successfully reset!");
+    }
+
+    function saveQuestionsToCloud() {
+        fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_ID}/latest`, {
+            headers: { 'X-Master-Key': JSONBIN_SECRET }
+        })
+        .then(res => res.json())
+        .then(data => {
+            let binRecord = data.record || {};
+            binRecord.questions = questions;
+            binRecord.auditTabs = auditTabs;
+            binRecord.departments = departments;
+
+            return fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_ID}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'X-Master-Key': JSONBIN_SECRET },
+                body: JSON.stringify(binRecord)
+            });
+        })
+        .catch(err => console.warn("Could not sync questions to cloud."));
+    }
+
+    function autoSaveFormState(isClear = false) {
+        if (isViewingArchive) return;
+
+        let stateData = {
+            auditorName: document.getElementById('auditorName') ? document.getElementById('auditorName').value : '',
+            timestamp: document.getElementById('auditTimestamp') ? document.getElementById('auditTimestamp').value : '',
+            finalRemarks: document.getElementById('finalRemarks') ? document.getElementById('finalRemarks').value : '',
+            ratings: {},
+            remarks: {},
+            tabRemarks: {},
+            images: isClear ? {} : questionImages
+        };
+
+        if (!isClear) {
+            questions.forEach(q => {
+                let selectedRadio = document.querySelector(`input[name="q_${q.id}"]:checked`);
+                if (selectedRadio) {
+                    stateData.ratings[q.id] = selectedRadio.value;
+                }
+                let remInput = document.getElementById('qr_' + q.id);
+                if (remInput && remInput.value) {
+                    stateData.remarks[q.id] = remInput.value;
+                }
+            });
+
+            auditTabs.forEach(tab => {
+                let tRem = document.getElementById('rem_' + tab.key);
+                if (tRem && tRem.value) {
+                    stateData.tabRemarks[tab.key] = tRem.value;
+                }
+            });
+        }
+
+        try {
+            localStorage.setItem('plant_gmp_form_state', JSON.stringify(stateData));
+        } catch(e) {}
+
+        if (saveTimeout) clearTimeout(saveTimeout);
+        saveTimeout = setTimeout(() => {
+            if (isViewingArchive) return;
+            fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_ID}/latest`, {
+                headers: { 'X-Master-Key': JSONBIN_SECRET }
+            })
+            .then(res => res.json())
+            .then(data => {
+                let binRecord = data.record || {};
+                binRecord.liveSession = stateData;
+                binRecord.questions = questions;
+                binRecord.auditTabs = auditTabs;
+                binRecord.departments = departments;
+
+                return fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_ID}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json', 'X-Master-Key': JSONBIN_SECRET },
+                    body: JSON.stringify(binRecord)
+                });
+            })
+            .catch(err => {});
+        }, 800);
+    }
+
+    function fetchCloudSessionState() {
+        if (isViewingArchive) return;
+
+        let badge = document.getElementById('syncStatusBadge');
+        if (badge) badge.innerText = 'Syncing...';
+
+        fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_ID}/latest`, {
+            headers: { 'X-Master-Key': JSONBIN_SECRET }
+        })
+        .then(res => res.json())
+        .then(data => {
+            let record = data.record || {};
+            let structureChanged = false;
+
+            // 1. Sync Tabs/Floors from Cloud
+            if (record.auditTabs && Array.isArray(record.auditTabs) && record.auditTabs.length > 0) {
+                if (JSON.stringify(record.auditTabs) !== JSON.stringify(auditTabs)) {
+                    auditTabs = record.auditTabs;
+                    localStorage.setItem('plant_gmp_tabs', JSON.stringify(auditTabs));
+                    renderDynamicTabsAndSections();
+                    structureChanged = true;
+                }
+            }
+
+            // 2. Sync Departments from Cloud
+            if (record.departments && Array.isArray(record.departments) && record.departments.length > 0) {
+                if (JSON.stringify(record.departments) !== JSON.stringify(departments)) {
+                    departments = record.departments;
+                    localStorage.setItem('plant_gmp_departments', JSON.stringify(departments));
+                    structureChanged = true;
+                }
+            }
+
+            // 3. Sync Questions from Cloud
+            if (record.questions && Array.isArray(record.questions) && record.questions.length > 0) {
+                if (JSON.stringify(record.questions) !== JSON.stringify(questions)) {
+                    questions = record.questions;
+                    localStorage.setItem('plant_gmp_questions', JSON.stringify(questions));
+                    structureChanged = true;
+                }
+            }
+
+            if (structureChanged) {
+                renderQuestions();
+                return;
+            }
+
+            let liveSession = record.liveSession ? record.liveSession : null;
+            if (!liveSession) return;
+
+            let auditorInput = document.getElementById('auditorName');
+            if (liveSession.auditorName !== undefined && auditorInput && document.activeElement !== auditorInput) {
+                auditorInput.value = liveSession.auditorName;
+            }
+
+            let tsInput = document.getElementById('auditTimestamp');
+            if (liveSession.timestamp !== undefined && tsInput && document.activeElement !== tsInput) {
+                tsInput.value = liveSession.timestamp;
+            }
+
+            let finalRemInput = document.getElementById('finalRemarks');
+            if (liveSession.finalRemarks !== undefined && finalRemInput && document.activeElement !== finalRemInput) {
+                finalRemInput.value = liveSession.finalRemarks;
+            }
+
+            if (liveSession.ratings) {
+                for (let qId in liveSession.ratings) {
+                    let val = liveSession.ratings[qId];
+                    let radio = document.querySelector(`input[name="q_${qId}"][value="${val}"]`);
+                    if (radio && !radio.checked) {
+                        radio.checked = true;
+                        updateRatingBadge(qId, val);
+                    }
+                }
+            }
+
+            if (liveSession.remarks) {
+                for (let qId in liveSession.remarks) {
+                    let remInput = document.getElementById('qr_' + qId);
+                    if (remInput && document.activeElement !== remInput && remInput.value !== liveSession.remarks[qId]) {
+                        remInput.value = liveSession.remarks[qId];
+                    }
+                }
+            }
+
+            if (liveSession.tabRemarks) {
+                for (let tabKey in liveSession.tabRemarks) {
+                    let tabRemInput = document.getElementById('rem_' + tabKey);
+                    if (tabRemInput && document.activeElement !== tabRemInput && tabRemInput.value !== liveSession.tabRemarks[tabKey]) {
+                        tabRemInput.value = liveSession.tabRemarks[tabKey];
+                    }
+                }
+            }
+
+            if (liveSession.images) {
+                for (let qId in liveSession.images) {
+                    if (!questionImages[qId]) {
+                        questionImages[qId] = liveSession.images[qId];
+                    } else {
+                        liveSession.images[qId].forEach(img => {
+                            if (!questionImages[qId].includes(img)) {
+                                questionImages[qId].push(img);
+                            }
+                        });
+                    }
+                    renderImagePreviews(qId);
+                }
+            }
+
+            calculateScores();
+            if (badge) badge.innerText = 'Synced';
+        })
+        .catch(err => {
+            if (badge) badge.innerText = 'Local Mode';
+        });
+    }
+
+    function calculateScores() {
+        let totalChecked = 0;
+        let totalScoreSum = 0;
+        let floorStats = {};
+        let highCount = 0;
+        let modCount = 0;
+        let badCount = 0;
+
+        auditTabs.forEach(tab => {
+            floorStats[tab.key] = { count: 0, sum: 0 };
+        });
+
+        questions.forEach(q => {
+            let selected = document.querySelector(`input[name="q_${q.id}"]:checked`);
+            if (selected && selected.value !== '0') {
+                let val = parseInt(selected.value);
+                if (!isNaN(val)) {
+                    totalChecked++;
+                    totalScoreSum += val;
+
+                    if (val === 4 || val === 5) highCount++;
+                    else if (val === 3) modCount++;
+                    else if (val === 1 || val === 2) badCount++;
+
+                    if (floorStats[q.floor]) {
+                        floorStats[q.floor].count++;
+                        floorStats[q.floor].sum += val;
+                    }
+                }
+            }
+        });
+
+        let avgRating = totalChecked > 0 ? (totalScoreSum / totalChecked).toFixed(2) : '0.0';
+        let compliancePct = totalChecked > 0 ? Math.round((totalScoreSum / (totalChecked * 5)) * 100) : 0;
+
+        if (document.getElementById('totalChecked')) document.getElementById('totalChecked').innerText = totalChecked;
+        if (document.getElementById('averageRating')) document.getElementById('averageRating').innerText = avgRating + ' / 5';
+        if (document.getElementById('compliancePercent')) document.getElementById('compliancePercent').innerText = compliancePct + '%';
+
+        if (document.getElementById('sumChecked')) document.getElementById('sumChecked').innerText = totalChecked;
+        if (document.getElementById('sumAvgRating')) document.getElementById('sumAvgRating').innerText = avgRating + ' / 5.0';
+        if (document.getElementById('sumPercent')) document.getElementById('sumPercent').innerText = compliancePct + '%';
+
+        auditTabs.forEach(tab => {
+            let fData = floorStats[tab.key];
+            let fCntEl = document.getElementById('f_cnt_' + tab.key);
+            let fAvgEl = document.getElementById('f_avg_' + tab.key);
+            let fPctEl = document.getElementById('f_pct_' + tab.key);
+
+            if (fCntEl) fCntEl.innerText = fData.count;
+            if (fData.count > 0) {
+                let fAvg = (fData.sum / fData.count).toFixed(2);
+                let fPct = Math.round((fData.sum / (fData.count * 5)) * 100);
+                if (fAvgEl) fAvgEl.innerText = fAvg + ' / 5';
+                if (fPctEl) fPctEl.innerText = fPct + '%';
+            } else {
+                if (fAvgEl) fAvgEl.innerText = '0.0 / 5';
+                if (fPctEl) fPctEl.innerText = '0%';
+            }
+
+            let tRemInput = document.getElementById('rem_' + tab.key);
+            let outEl = document.getElementById('out_' + tab.key);
+            if (tRemInput && outEl) {
+                outEl.innerText = tRemInput.value.trim() ? tRemInput.value.trim() : 'None entered.';
+            }
+        });
+
+        renderDetailedObservations();
+        updatePieChart(highCount, modCount, badCount);
+    }
+
+    function renderDetailedObservations(customImages = null) {
+        let container = document.getElementById('qDetailedObservations');
+        if (!container) return;
+
+        let html = `<table class="q-breakdown-table">
+            <thead>
+                <tr>
+                    <th style="width: 5%;">#</th>
+                    <th style="width: 45%;">Checkpoint / Question</th>
+                    <th style="width: 15%;">Rating</th>
+                    <th style="width: 35%;">Remarks & Evidence</th>
+                </tr>
+            </thead>
+            <tbody>`;
+
+        let totalRecorded = 0;
+
+        auditTabs.forEach(tab => {
+            let floorQs = questions.filter(q => q.floor === tab.key);
+            if (floorQs.length > 0) {
+                let cleanFloorName = tab.label.replace('📍 ', '');
+                
+                html += `<tr class="floor-group-row">
+                    <td colspan="4">🏢 ${cleanFloorName}</td>
+                </tr>`;
+
+                floorQs.forEach((q, idx) => {
+                    let selected = document.querySelector(`input[name="q_${q.id}"]:checked`);
+                    let val = selected ? selected.value : 'Not Rated';
+                    let remInput = document.getElementById('qr_' + q.id);
+                    let remarkText = remInput && remInput.value.trim() ? remInput.value.trim() : 'No remarks';
+                    
+                    let imgs = [];
+                    if (customImages && customImages[q.id]) {
+                        imgs = customImages[q.id];
+                    } else {
+                        imgs = questionImages[q.id] || [];
+                        if (imgs.length === 0) {
+                            let savedState = JSON.parse(localStorage.getItem('plant_gmp_form_state') || '{}');
+                            if (savedState.images && savedState.images[q.id]) {
+                                imgs = savedState.images[q.id];
+                            }
+                        }
+                    }
+
+                    let badgeClass = 'badge-mod';
+                    if (val === '5' || val === '4') badgeClass = 'badge-good';
+                    else if (val === '1' || val === '2') badgeClass = 'badge-bad';
+
+                    let imgHtml = '';
+                    if (imgs.length > 0) {
+                        imgHtml = `<div class="report-img-thumb-row">`;
+                        imgs.forEach(b64 => {
+                            imgHtml += `<img src="${b64}" class="report-img-thumb" alt="Evidence">`;
+                        });
+                        imgHtml += `</div>`;
+                    }
+
+                    html += `<tr>
+                        <td>${idx + 1}</td>
+                        <td><strong>${q.text}</strong><br><span style="font-size:10px; color:#718096;">Dept: ${q.dept || 'admin'}</span></td>
+                        <td><span class="rating-badge ${badgeClass}">${val === '0' ? 'N/A' : val + ' / 5'}</span></td>
+                        <td>${remarkText}${imgHtml}</td>
+                    </tr>`;
+                    totalRecorded++;
+                });
+            }
+        });
+
+        if (totalRecorded === 0) {
+            html += `<tr><td colspan="4" style="text-align:center; color:#718096; font-style:italic;">No checkpoints recorded.</td></tr>`;
+        }
+
+        html += `</tbody></table>`;
+        container.innerHTML = html;
+    }
+
+    function updatePieChart(highCount, modCount, badCount) {
+        let ctx = document.getElementById('scorePieChart');
+        if (!ctx) return;
+
+        let chartData = {
+            labels: ['High Compliance (4-5)', 'Moderate (3)', 'Needs Action (1-2)'],
+            datasets: [{
+                data: [highCount, modCount, badCount],
+                backgroundColor: ['#2F855A', '#ECC94B', '#E53E3E'],
+                borderWidth: 2,
+                borderColor: '#ffffff'
+            }]
+        };
+
+        if (pieChartInstance) {
+            pieChartInstance.data = chartData;
+            pieChartInstance.update();
+            pieChartInstance.resize();
+        } else {
+            pieChartInstance = new Chart(ctx, {
+                type: 'pie',
+                plugins: [ChartDataLabels],
+                data: chartData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        datalabels: {
+                            color: '#ffffff',
+                            font: { weight: 'bold', size: 12 },
+                            formatter: (value, ctx) => {
+                                let sum = 0;
+                                let dataArr = ctx.chart.data.datasets[0].data;
+                                dataArr.map(data => { sum += data; });
+                                if (sum === 0 || value === 0) return '';
+                                let percentage = ((value * 100) / sum).toFixed(1) + "%";
+                                return percentage;
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+    function switchSection(event, sectionId) {
+        if (sectionId !== 'tabHistory' && sectionId !== 'tabSummary') {
+            isViewingArchive = false;
+        }
+        autoSaveFormState();
+        let sections = document.querySelectorAll('.audit-section');
+        sections.forEach(s => s.classList.remove('active'));
+
+        let buttons = document.querySelectorAll('.tab-btn');
+        buttons.forEach(b => b.classList.remove('active'));
+
+        let targetSection = document.getElementById(sectionId);
+        if (targetSection) targetSection.classList.add('active');
+
+        if (event && event.currentTarget) {
+            event.currentTarget.classList.add('active');
+        }
+
+        if (sectionId === 'tabSummary') {
+            calculateScores();
+            setTimeout(() => {
+                if (pieChartInstance) {
+                    pieChartInstance.resize();
+                    pieChartInstance.update();
+                }
+            }, 50);
+        } else if (sectionId === 'tabHistory') {
+            loadSharedHistory();
+        }
+    }
+
+    function editMainTitle() {
+        let current = document.getElementById('mainAppTitle').innerText;
+        let newTitle = prompt("Enter new app title:", current);
+        if (newTitle && newTitle.trim()) {
+            document.getElementById('mainAppTitle').innerText = newTitle.trim();
+            autoSaveFormState();
+        }
+    }
+
+    function editSectionTitle(tabKey) {
+        let titleEl = document.getElementById('title_' + tabKey);
+        if (!titleEl) return;
+        let current = titleEl.innerText;
+        let newText = prompt("Enter new section title:", current);
+        if (newText && newText.trim()) {
+            titleEl.innerText = newText.trim();
+            let tabObj = auditTabs.find(t => t.key === tabKey);
+            if (tabObj) tabObj.title = newText.trim();
+            localStorage.setItem('plant_gmp_tabs', JSON.stringify(auditTabs));
+            autoSaveFormState();
+        }
+    }
+
+    function addNewTab() {
+        let keyInput = document.getElementById('newTabKey');
+        let labelInput = document.getElementById('newTabLabel');
+        if (!keyInput || !labelInput) return;
+
+        let key = keyInput.value.trim().toLowerCase().replace(/\s+/g, '_');
+        let label = labelInput.value.trim();
+
+        if (!key || !label) {
+            alert("Please enter both tab key and label.");
+            return;
+        }
+
+        if (auditTabs.some(t => t.key === key)) {
+            alert("A tab with this key already exists.");
+            return;
+        }
+
+        auditTabs.push({ key: key, label: label, title: label + ': Floor Inspection & Hygiene' });
+        localStorage.setItem('plant_gmp_tabs', JSON.stringify(auditTabs));
+        keyInput.value = '';
+        labelInput.value = '';
+        
+        renderDynamicTabsAndSections();
+        renderQuestions();
+        saveQuestionsToCloud();
+        alert("New tab added successfully!");
+    }
+
+    function removeSelectedTab() {
+        let floorSelect = document.getElementById('manageFloor');
+        if (!floorSelect) return;
+        let keyToRemove = floorSelect.value;
+
+        if (auditTabs.length <= 1) {
+            alert("You must keep at least one tab/floor.");
+            return;
+        }
+
+        if (!confirm(`Are you sure you want to remove this tab and all its associated checkpoints?`)) return;
+
+        auditTabs = auditTabs.filter(t => t.key !== keyToRemove);
+        questions = questions.filter(q => q.floor !== keyToRemove);
+
+        localStorage.setItem('plant_gmp_tabs', JSON.stringify(auditTabs));
+        localStorage.setItem('plant_gmp_questions', JSON.stringify(questions));
+
+        renderDynamicTabsAndSections();
+        renderQuestions();
+        saveQuestionsToCloud();
+        alert("Tab removed successfully.");
+    }
+
+    function addNewDepartment() {
+        let deptInput = document.getElementById('newDeptInput');
+        if (!deptInput) return;
+        let dName = deptInput.value.trim().toLowerCase().replace(/\s+/g, '_');
+        if (!dName) return;
+
+        if (!departments.includes(dName)) {
+            departments.push(dName);
+            localStorage.setItem('plant_gmp_departments', JSON.stringify(departments));
+            deptInput.value = '';
+            renderDepartmentDropdowns();
+            saveQuestionsToCloud();
+            alert("Department added successfully!");
+        } else {
+            alert("Department already exists.");
+        }
+    }
+
+    function removeSelectedDepartment() {
+        let deptSelect = document.getElementById('manageDept');
+        if (!deptSelect) return;
+        let dName = deptSelect.value;
+
+        if (departments.length <= 1) {
+            alert("You must keep at least one department.");
+            return;
+        }
+
+        if (confirm(`Remove department "${dName}"?`)) {
+            departments = departments.filter(d => d !== dName);
+            localStorage.setItem('plant_gmp_departments', JSON.stringify(departments));
+            renderDepartmentDropdowns();
+            saveQuestionsToCloud();
+            alert("Department removed.");
+        }
+    }
+
+    function updateQuestionDropdown() {
+        let floorKey = document.getElementById('manageFloor').value;
+        let qListSelect = document.getElementById('manageQList');
+        if (!qListSelect) return;
+
+        let floorQs = questions.filter(q => q.floor === floorKey);
+        let html = '<option value="">-- Choose question to modify --</option>';
+        floorQs.forEach(q => {
+            html += `<option value="${q.id}">[${q.dept}] ${q.text}</option>`;
+        });
+        qListSelect.innerHTML = html;
+
+        qListSelect.onchange = function() {
+            let qId = parseInt(this.value);
+            let qObj = questions.find(q => q.id === qId);
+            if (qObj) {
+                document.getElementById('manageInput').value = qObj.text;
+                if (qObj.dept) document.getElementById('manageDept').value = qObj.dept;
+            } else {
+                document.getElementById('manageInput').value = '';
+            }
+        };
+    }
+
+    function addNewQuestion() {
+        let floorKey = document.getElementById('manageFloor').value;
+        let text = document.getElementById('manageInput').value.trim();
+        let dept = document.getElementById('manageDept').value;
+
+        if (!text) {
+            alert("Please enter question text.");
+            return;
+        }
+
+        let newId = questions.length > 0 ? Math.max(...questions.map(q => q.id)) + 1 : 1;
+        questions.push({ id: newId, floor: floorKey, text: text, dept: dept });
+        localStorage.setItem('plant_gmp_questions', JSON.stringify(questions));
+
+        document.getElementById('manageInput').value = '';
+        renderQuestions();
+        saveQuestionsToCloud();
+        alert("New checkpoint added successfully!");
+    }
+
+    function editSelectedQuestion() {
+        let qId = parseInt(document.getElementById('manageQList').value);
+        let text = document.getElementById('manageInput').value.trim();
+        let dept = document.getElementById('manageDept').value;
+
+        if (!qId) {
+            alert("Please select a question from the dropdown to edit.");
+            return;
+        }
+
+        let qObj = questions.find(q => q.id === qId);
+        if (qObj) {
+            qObj.text = text;
+            qObj.dept = dept;
+            localStorage.setItem('plant_gmp_questions', JSON.stringify(questions));
+            renderQuestions();
+            saveQuestionsToCloud();
+            alert("Checkpoint updated successfully!");
+        }
+    }
+
+    function deleteSelectedQuestion() {
+        let qId = parseInt(document.getElementById('manageQList').value);
+        if (!qId) {
+            alert("Please select a question to delete.");
+            return;
+        }
+
+        if (confirm("Are you sure you want to delete this question?")) {
+            questions = questions.filter(q => q.id !== qId);
+            localStorage.setItem('plant_gmp_questions', JSON.stringify(questions));
+            document.getElementById('manageInput').value = '';
+            renderQuestions();
+            saveQuestionsToCloud();
+            alert("Checkpoint deleted.");
+        }
+    }
+
+    function loadSharedHistory() {
+        let container = document.getElementById('historyTableContainer');
+        if (!container) return;
+
+        container.innerHTML = `<p style="color: #718096; font-style: italic;">Fetching latest records from cloud...</p>`;
+
+        fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_ID}/latest`, {
+            headers: { 'X-Master-Key': JSONBIN_SECRET }
+        })
+        .then(res => res.json())
+        .then(data => {
+            let cloudHistory = data.record && Array.isArray(data.record.history) ? data.record.history : [];
+            let localHist = JSON.parse(localStorage.getItem('plant_gmp_local_history')) || [];
+
+            let combinedMap = new Map();
+            [...cloudHistory, ...localHist].forEach(item => {
+                if (item && item.timestamp) {
+                    combinedMap.set(item.timestamp, item);
+                }
+            });
+
+            cloudHistoryRecords = Array.from(combinedMap.values()).sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            localStorage.setItem('plant_gmp_local_history', JSON.stringify(cloudHistoryRecords));
+
+            if (cloudHistoryRecords.length === 0) {
+                container.innerHTML = `<p style="color: #718096; font-style: italic;">No past audit history found.</p>`;
+                return;
+            }
+
+            let html = `<table class="history-table">
+                <thead>
+                    <tr>
+                        <th>Audit Timestamp</th>
+                        <th>Auditor</th>
+                        <th>Compliance Score</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>`;
+
+            cloudHistoryRecords.forEach((rec, index) => {
+                html += `<tr>
+                    <td>${rec.timestamp || 'N/A'}</td>
+                    <td>${rec.auditor || 'Unknown'}</td>
+                    <td style="font-weight:bold; color:#2F855A;">${rec.compliancePercent || '0%'} (${rec.averageRating || '0.0'}/5)</td>
+                    <td><button class="btn-action view-btn" onclick="viewArchivedReport(${index})">👁️ View Report</button></td>
+                </tr>`;
+            });
+
+            html += `</tbody></table>`;
+            container.innerHTML = html;
+        })
+        .catch(err => {
+            let localHist = JSON.parse(localStorage.getItem('plant_gmp_local_history')) || [];
+            cloudHistoryRecords = localHist;
+
+            if (localHist.length === 0) {
+                container.innerHTML = `<p style="color: #718096; font-style: italic;">No history records found (Offline mode).</p>`;
+                return;
+            }
+
+            let html = `<table class="history-table">
+                <thead>
+                    <tr>
+                        <th>Audit Timestamp</th>
+                        <th>Auditor</th>
+                        <th>Compliance Score</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>`;
+
+            localHist.forEach((rec, index) => {
+                html += `<tr>
+                    <td>${rec.timestamp || 'N/A'}</td>
+                    <td>${rec.auditor || 'Unknown'}</td>
+                    <td style="font-weight:bold; color:#2F855A;">${rec.compliancePercent || '0%'} (${rec.averageRating || '0.0'}/5)</td>
+                    <td><button class="btn-action view-btn" onclick="viewArchivedReport(${index})">👁️ View Report</button></td>
+                </tr>`;
+            });
+
+            html += `</tbody></table>`;
+            container.innerHTML = html;
+        });
+    }
+
+    function viewArchivedReport(index) {
+        let rec = cloudHistoryRecords[index];
+        if (!rec) return;
+
+        isViewingArchive = true;
+        switchSection(null, 'tabSummary');
+        
+        if (document.getElementById('sumChecked')) document.getElementById('sumChecked').innerText = rec.totalChecked || 0;
+        if (document.getElementById('sumAvgRating')) document.getElementById('sumAvgRating').innerText = (rec.averageRating || '0.0') + ' / 5.0';
+        if (document.getElementById('sumPercent')) document.getElementById('sumPercent').innerText = (rec.compliancePercent || '0%');
+        if (document.getElementById('finalRemarks')) document.getElementById('finalRemarks').value = rec.finalRemarks || '';
+
+        let radios = document.querySelectorAll('input[type="radio"]');
+        radios.forEach(r => r.checked = false);
+
+        if (rec.ratings) {
+            for (let qId in rec.ratings) {
+                let val = rec.ratings[qId];
+                let radio = document.querySelector(`input[name="q_${qId}"][value="${val}"]`);
+                if (radio) {
+                    radio.checked = true;
+                    updateRatingBadge(qId, val);
+                }
+            }
+        }
+
+        if (rec.remarks) {
+            for (let qId in rec.remarks) {
+                let remInput = document.getElementById('qr_' + qId);
+                if (remInput) remInput.value = rec.remarks[qId];
+            }
+        }
+
+        if (rec.images) {
+            questionImages = JSON.parse(JSON.stringify(rec.images));
+        } else {
+            questionImages = {};
+        }
+
+        renderDetailedObservations(rec.images || {});
+
+        alert(`Viewing archived report for: ${rec.timestamp} by ${rec.auditor}`);
+    }
+
+    function clearHistory() {
+        if (!confirm("Are you sure you want to clear history records?")) return;
+
+        localStorage.removeItem('plant_gmp_local_history');
+        cloudHistoryRecords = [];
+
+        fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_ID}/latest`, {
+            headers: { 'X-Master-Key': JSONBIN_SECRET }
+        })
+        .then(res => res.json())
+        .then(data => {
+            let binRecord = data.record || {};
+            binRecord.history = [];
+            return fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_ID}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'X-Master-Key': JSONBIN_SECRET },
+                body: JSON.stringify(binRecord)
+            });
+        })
+        .then(() => {
+            loadSharedHistory();
+            alert("History cleared successfully!");
+        });
+    }
+
+    function printOrSavePDF() {
+        autoSaveFormState();
+        
+        let auditor = document.getElementById('auditorName') ? document.getElementById('auditorName').value : 'Anonymous';
+        let timestamp = document.getElementById('auditTimestamp') ? document.getElementById('auditTimestamp').value : new Date().toLocaleString();
+        let totalChecked = document.getElementById('totalChecked') ? document.getElementById('totalChecked').innerText : '0';
+        let avgRating = document.getElementById('averageRating') ? document.getElementById('averageRating').innerText : '0.0';
+        let compliancePercent = document.getElementById('compliancePercent') ? document.getElementById('compliancePercent').innerText : '0%';
+        let finalRemarks = document.getElementById('finalRemarks') ? document.getElementById('finalRemarks').value : '';
+
+        let currentState = JSON.parse(localStorage.getItem('plant_gmp_form_state') || '{}');
+
+        let cleanRecord = {
+            auditor: auditor,
+            timestamp: timestamp,
+            totalChecked: totalChecked,
+            averageRating: avgRating,
+            compliancePercent: compliancePercent,
+            finalRemarks: finalRemarks,
+            ratings: currentState.ratings || {},
+            remarks: currentState.remarks || {},
+            images: currentState.images || questionImages || {}
+        };
+
+        let localHist = JSON.parse(localStorage.getItem('plant_gmp_local_history')) || [];
+        localHist.unshift(cleanRecord);
+        localStorage.setItem('plant_gmp_local_history', JSON.stringify(localHist));
+
+        fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_ID}/latest`, {
+            headers: { 'X-Master-Key': JSONBIN_SECRET }
+        })
+        .then(res => res.json())
+        .then(data => {
+            let binRecord = data.record || {};
+            let cloudHistory = Array.isArray(binRecord.history) ? binRecord.history : [];
+            
+            let combinedMap = new Map();
+            [...cloudHistory, ...localHist].forEach(item => {
+                if (item && item.timestamp) {
+                    combinedMap.set(item.timestamp, item);
+                }
+            });
+
+            binRecord.history = Array.from(combinedMap.values()).sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+            return fetch(`https://api.jsonbin.io/v3/b/${JSONBIN_ID}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'X-Master-Key': JSONBIN_SECRET },
+                body: JSON.stringify(binRecord)
+            });
+        })
+        .then(() => {
+            loadSharedHistory();
+        })
+        .catch(err => {
+            console.warn("Cloud sync failed; saved locally.");
+        });
+
+        switchSection(null, 'tabSummary');
+        window.print();
+    }
+
+    window.onload = function() {
+        renderDynamicTabsAndSections();
+        renderQuestions();
+
+        setInterval(() => {
+            let activeEl = document.activeElement;
+            let isTyping = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA');
+            if (!isTyping) {
+                fetchCloudSessionState();
+            }
+        }, 5000);
+    };
+</script>
+
+</body>
+</html>
